@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>세포소기관 라이어 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0D12;
+    --bg-alt:#12171F;
+    --panel:#151B24;
+    --fg:#E9EDF2;
+    --fg-dim:#8B96A5;
+    --cyan:#48E5D2;
+    --magenta:#FF5FA2;
+    --amber:#FFB454;
+    --violet:#9B8CFF;
+    --border:rgba(255,255,255,0.09);
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);}
+  body{
+    font-family:'Noto Sans KR',sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(72,229,210,0.07), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(255,95,162,0.06), transparent 45%),
+      var(--bg);
+  }
+  .mono{font-family:'Space Mono',monospace;}
+  #app{
+    width:100%;
+    max-width:460px;
+    min-height:100vh;
+    padding:24px 20px 40px;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--fg-dim);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-size:30px;font-weight:900;margin:0 0 4px;line-height:1.2;
+    background:linear-gradient(90deg,var(--cyan),var(--violet) 60%,var(--magenta));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  h2{font-size:19px;font-weight:700;margin:0 0 10px;}
+  p{color:var(--fg-dim);line-height:1.6;font-size:14.5px;margin:0 0 14px;}
+  .dish{
+    position:relative;
+    border-radius:50%;
+    aspect-ratio:1/1;
+    border:2px dashed rgba(72,229,210,0.35);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    margin:12px auto 22px;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(72,229,210,0.10), transparent 55%),
+      radial-gradient(circle at 65% 70%, rgba(155,140,255,0.08), transparent 55%),
+      var(--bg-alt);
+    animation:pulse 4.5s ease-in-out infinite;
+  }
+  .dish.small{width:120px;}
+  .dish.hero{width:170px;}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(72,229,210,0.0);}
+    50%{box-shadow:0 0 34px 4px rgba(72,229,210,0.10);}
+  }
+  .dish-inner{
+    text-align:center;
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    color:var(--cyan);
+    letter-spacing:0.08em;
+  }
+  .dish-inner b{display:block;font-family:'Noto Sans KR';font-size:15px;color:var(--fg);margin-top:4px;font-weight:700;}
+  .cell-label{
+    display:block;margin-top:10px;font-family:'Space Mono',monospace;font-size:13px;
+    letter-spacing:0.18em;color:var(--cyan);text-align:center;
+  }
+  .topcopy{
+    text-align:center;font-family:'Space Mono',monospace;font-size:10.5px;color:var(--fg-dim);
+    letter-spacing:0.03em;margin-bottom:18px;
+  }
+  .footer-credit{
+    text-align:center;font-family:'Space Mono',monospace;font-size:11px;color:var(--fg-dim);
+    margin-top:18px;letter-spacing:0.02em;
+  }
+  .footer-credit .insta{color:var(--violet);text-decoration:none;}
+  .footer-credit .insta:active{opacity:0.7;}
+  .rules-head{
+    display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace;
+    font-size:12px;letter-spacing:0.1em;color:var(--cyan);margin-bottom:16px;text-transform:uppercase;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:14px;
+  }
+  .rule-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;}
+  .rule-row:last-child{margin-bottom:0;}
+  .rule-num{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    color:var(--bg);
+    background:var(--cyan);
+    width:26px;height:26px;min-width:26px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;
+  }
+  .rule-row div p{margin:0;font-size:14px;line-height:1.65;}
+  .rule-row strong{color:var(--fg);font-weight:700;}
+  .rule-num.icon{background:transparent;font-size:16px;}
+  .btn{
+    display:block;
+    width:100%;
+    padding:15px 18px;
+    border-radius:14px;
+    border:none;
+    font-family:'Noto Sans KR',sans-serif;
+    font-size:15.5px;
+    font-weight:700;
+    cursor:pointer;
+    text-align:center;
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:linear-gradient(90deg,var(--cyan),var(--violet));color:#06121B;}
+  .btn-magenta{background:var(--magenta);color:#2E0016;}
+  .btn-ghost{background:transparent;color:var(--fg);border:1px solid var(--border);}
+  .btn-violet{background:var(--violet);color:#0F0A2E;}
+  .btn[disabled]{opacity:0.35;pointer-events:none;}
+  .btn-row{display:flex;gap:10px;margin-top:6px;}
+  .btn-row .btn{flex:1;}
+  .field{margin-bottom:20px;}
+  .field-label{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:14px;font-weight:700;margin-bottom:10px;
+  }
+  .opt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .opt-btn{
+    padding:12px 4px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--bg-alt);
+    color:var(--fg);
+    font-family:'Space Mono',monospace;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    text-align:center;
+  }
+  .opt-btn.active{background:var(--cyan);color:#052922;border-color:var(--cyan);}
+  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .mode-card{
+    border-radius:14px;border:1px solid var(--border);background:var(--bg-alt);
+    padding:14px;cursor:pointer;
+  }
+  .mode-card strong{display:block;font-size:14px;margin-bottom:4px;}
+  .mode-card span{font-size:12px;color:var(--fg-dim);}
+  .mode-card.active{border-color:var(--magenta);background:rgba(255,95,162,0.08);}
+  .mode-card.active strong{color:var(--magenta);}
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .cat-card{
+    border-radius:14px;border:1px solid var(--border);background:var(--bg-alt);
+    padding:14px;cursor:pointer;
+  }
+  .cat-card strong{display:block;font-size:14px;margin-bottom:4px;}
+  .cat-card span{font-size:12px;color:var(--fg-dim);}
+  .cat-card.active{border-color:var(--cyan);background:rgba(72,229,210,0.08);}
+  .cat-card.active strong{color:var(--cyan);}
+  .name-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;}
+  .name-num{
+    font-family:'Space Mono',monospace;font-size:12px;color:var(--bg);background:var(--violet);
+    width:26px;height:26px;min-width:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;
+  }
+  .name-row input{
+    flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
+    background:var(--bg-alt);color:var(--fg);font-family:'Noto Sans KR';font-size:14.5px;
+  }
+  .name-row input::placeholder{color:#57616E;}
+  .center-text{text-align:center;}
+  .badge{
+    display:inline-block;
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    padding:5px 10px;
+    border-radius:999px;
+    background:rgba(155,140,255,0.14);
+    color:var(--violet);
+    margin-bottom:14px;
+  }
+  .badge.liar{background:rgba(255,95,162,0.16);color:var(--magenta);}
+  .reveal-shield{
+    background:var(--bg-alt);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:40px 20px;
+    text-align:center;
+  }
+  .timer-big{
+    font-family:'Space Mono',monospace;
+    font-size:64px;
+    font-weight:700;
+    text-align:center;
+    color:var(--amber);
+    margin:18px 0 6px;
+    letter-spacing:0.02em;
+  }
+  .progress-track{
+    height:6px;background:var(--bg-alt);border-radius:999px;overflow:hidden;margin-bottom:22px;border:1px solid var(--border);
+  }
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--amber));transition:width .3s linear;}
+  .player-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+  .player-btn{
+    min-height:64px;
+    border-radius:14px;
+    background:var(--bg-alt);
+    border:1px solid var(--border);
+    color:var(--fg);
+    font-family:'Noto Sans KR';
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;
+    padding:6px 4px;
+  }
+  .player-btn small{font-family:'Space Mono',monospace;font-size:10px;color:var(--fg-dim);}
+  .player-btn.selected{background:var(--magenta);border-color:var(--magenta);color:#2E0016;}
+  .player-btn.selected small{color:#2E0016;}
+  .result-name{
+    font-size:24px;font-weight:900;text-align:center;margin:10px 0 4px;color:var(--magenta);
+  }
+  .result-sub{text-align:center;color:var(--fg-dim);font-size:13.5px;margin-bottom:18px;}
+  .divider{height:1px;background:var(--border);margin:18px 0;}
+  .score-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 4px;border-bottom:1px solid var(--border);font-size:14.5px;
+  }
+  .score-row:last-child{border-bottom:none;}
+  .score-row .pts{font-family:'Space Mono',monospace;color:var(--cyan);font-weight:700;display:flex;gap:8px;align-items:center;}
+  .score-row .gain{font-size:11.5px;color:var(--amber);}
+  .score-row .medal{margin-right:6px;}
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;
+  }
+  .round-tag{font-family:'Space Mono',monospace;font-size:12px;color:var(--fg-dim);}
+  .link-btn{
+    background:none;border:none;color:var(--fg-dim);font-family:'Space Mono',monospace;font-size:12px;cursor:pointer;text-decoration:underline;
+  }
+  /* 키워드 모달 */
+  .kw-overlay{
+    position:fixed;inset:0;background:rgba(6,8,11,0.85);backdrop-filter:blur(3px);
+    display:flex;justify-content:center;z-index:50;
+  }
+  .kw-modal{
+    width:100%;max-width:460px;background:var(--bg);border-left:1px solid var(--border);border-right:1px solid var(--border);
+    height:100vh;overflow-y:auto;padding:20px;
+  }
+  .kw-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .kw-close{
+    background:var(--bg-alt);border:1px solid var(--border);color:var(--fg);width:34px;height:34px;border-radius:50%;
+    cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;
+  }
+  .kw-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .kw-tab{
+    padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--bg-alt);
+    color:var(--fg-dim);font-family:'Space Mono',monospace;font-size:12.5px;font-weight:700;cursor:pointer;
+  }
+  .kw-tab.active{background:var(--cyan);color:#052922;border-color:var(--cyan);}
+  .kw-item{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  }
+  .kw-tag{
+    display:inline-block;font-family:'Space Mono',monospace;font-size:10.5px;color:var(--violet);
+    background:rgba(155,140,255,0.12);padding:3px 8px;border-radius:999px;margin-bottom:6px;
+  }
+  .kw-item strong{display:block;font-size:15.5px;margin-bottom:4px;}
+  .kw-item p{margin:0;font-size:13.5px;}
+  .kw-fab{
+    position:absolute;top:24px;right:20px;
+    background:var(--bg-alt);border:1px solid var(--border);color:var(--fg-dim);
+    font-family:'Space Mono',monospace;font-size:11.5px;font-weight:700;
+    padding:8px 12px;border-radius:999px;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------------- 개념 데이터 (고2 생명과학 · 세포소기관) ---------------- */
+const CONCEPTS = [
+  { id:'nucleus', name:'핵', cat:'membrane', hint:'유전 정보를 저장하는 핵막에 싸인 구조로, 세포의 활동을 조절하는 사령탑이다.' },
+  { id:'rer', name:'거친면소포체', cat:'membrane', hint:'표면에 라이보솜이 붙어 있는 막 구조로, 합성된 단백질을 운반하는 통로다.' },
+  { id:'ser', name:'매끈면소포체', cat:'membrane', hint:'라이보솜이 없는 매끈한 막 구조로, 지질 합성과 해독 작용을 담당한다.' },
+  { id:'golgi', name:'골지체', cat:'membrane', hint:'납작한 주머니가 겹겹이 쌓인 구조로, 단백질을 다듬고 포장해 분비한다.' },
+  { id:'ribo', name:'라이보솜', cat:'nonmembrane', hint:'막이 없는 작은 알갱이 구조로, RNA와 단백질로 이루어져 단백질을 합성한다.' },
+  { id:'mito', name:'마이토콘드리아', cat:'membrane', hint:'이중막에 자체 DNA를 가진 구조로, 세포호흡으로 에너지를 생산한다.' },
+  { id:'chloro', name:'엽록체', cat:'membrane', hint:'이중막에 자체 DNA를 가진 구조로, 빛에너지를 이용해 광합성을 한다.' },
+  { id:'lyso', name:'라이소솜', cat:'membrane', hint:'가수분해효소가 든 막 주머니로, 세포 안 노폐물과 이물질을 분해한다.' },
+  { id:'skeleton', name:'세포골격', cat:'nonmembrane', hint:'막이 없는 단백질 섬유 구조로, 세포의 모양을 유지하고 움직임을 돕는다.' },
+  { id:'wall', name:'세포벽', cat:'nonmembrane', hint:'세포막 바깥을 둘러싼 단단한 구조로, 셀룰로스로 이루어져 세포 모양을 유지한다.' },
+  { id:'vacu', name:'액포', cat:'membrane', hint:'물과 색소, 노폐물을 저장하는 막 주머니로, 식물세포에서 특히 크게 발달한다.' },
+];
+
+// 바보 라이어 모드용 짝(헷갈리기 쉬운 개념끼리)
+const PAIRS = {
+  mito:'chloro', chloro:'mito',
+  rer:'ser', ser:'rer',
+  lyso:'vacu', vacu:'lyso',
+  skeleton:'wall', wall:'skeleton',
+  golgi:'ribo', ribo:'golgi',
+};
+
+const CAT_LABEL = { all:'전체', membrane:'막성 소기관', nonmembrane:'비막성 구조' };
+
+/* ---------------- 상태 ---------------- */
+let state = {
+  screen:'intro',
+  playerCount:5,
+  timerSec:180,
+  dumbMode:false,
+  category:'all',
+  playerNames:[],
+  round:1,
+  players:[],
+  revealIndex:0,
+  liarIndex:null,
+  currentConcept:null,
+  currentLiarConcept:null,
+  usedConceptIds:[],
+  timeLeft:180,
+  timerRunning:false,
+  timerHandle:null,
+  suspectIndex:null,
+  showKeywords:false,
+  kwTab:'all',
+};
+
+function poolByCategory(cat){
+  return cat==='all' ? CONCEPTS : CONCEPTS.filter(c=>c.cat===cat);
+}
+
+function playerLabel(i){
+  const nm = state.playerNames[i];
+  return nm && nm.trim() ? nm.trim() : `${i+1}번`;
+}
+
+function initPlayers(n){
+  state.players = Array.from({length:n}, (_,i)=>({ id:i+1, score:0, lastGain:0 }));
+}
+
+function pickConcept(){
+  let pool = poolByCategory(state.category).filter(c => !state.usedConceptIds.includes(c.id));
+  if(pool.length === 0){
+    state.usedConceptIds = [];
+    pool = poolByCategory(state.category);
+  }
+  const c = pool[Math.floor(Math.random()*pool.length)];
+  state.usedConceptIds.push(c.id);
+  return c;
+}
+
+function startRoundSetup(){
+  const concept = pickConcept();
+  state.currentConcept = concept;
+  state.liarIndex = Math.floor(Math.random()*state.playerCount);
+  if(state.dumbMode && PAIRS[concept.id]){
+    state.currentLiarConcept = CONCEPTS.find(c=>c.id===PAIRS[concept.id]);
+  } else {
+    state.currentLiarConcept = null;
+  }
+  state.revealIndex = 0;
+  state.timeLeft = state.timerSec;
+  state.timerRunning = false;
+  state.suspectIndex = null;
+  state.players.forEach(p=>p.lastGain=0);
+  state.screen = 'reveal-shield';
+  render();
+}
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = SCREENS[state.screen]() + (state.showKeywords ? renderKeywordModal() : '');
+  bindEvents();
+}
+
+/* ---------------- 키워드 모달 ---------------- */
+function renderKeywordModal(){
+  const list = poolByCategory('all');
+  return `
+  <div class="kw-overlay" id="kw-overlay">
+    <div class="kw-modal">
+      <div class="kw-head">
+        <h2 style="margin:0">전체 키워드 목록</h2>
+        <button class="kw-close" id="kw-close">✕</button>
+      </div>
+      ${list.map(c=>`
+        <div class="kw-item">
+          <strong>${c.name}</strong>
+          <p>${c.hint}</p>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---------------- 화면 ---------------- */
+const SCREENS = {
+
+  intro(){
+    return `
+    <div>
+      <div class="topcopy">© 2026 박완수 · All rights reserved</div>
+      <div class="eyebrow center-text" style="text-align:center">세포와 물질대사 · 세포소기관의 구조</div>
+      <h1 style="text-align:center">세포소기관 라이어 게임</h1>
+      <p style="text-align:center">제시어를 모르는 라이어를 찾아내는 토론 게임. 세포소기관의 특징을 애매한 말로 설명하며 서로를 의심해보세요.</p>
+
+      <div class="dish hero">
+        <svg width="96" height="96" viewBox="0 0 120 120" fill="none">
+          <ellipse cx="60" cy="62" rx="50" ry="44" fill="rgba(72,229,210,0.06)" stroke="var(--cyan)" stroke-width="2"/>
+          <ellipse cx="46" cy="50" rx="17" ry="15" fill="rgba(155,140,255,0.18)" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="43" cy="47" r="2.4" fill="var(--violet)"/>
+          <circle cx="51" cy="53" r="1.8" fill="var(--violet)"/>
+          <ellipse cx="82" cy="42" rx="11" ry="7" fill="rgba(255,180,84,0.16)" stroke="var(--amber)" stroke-width="1.4" transform="rotate(20 82 42)"/>
+          <ellipse cx="80" cy="80" rx="10" ry="6.5" fill="rgba(255,95,162,0.16)" stroke="var(--magenta)" stroke-width="1.4" transform="rotate(-15 80 80)"/>
+          <path d="M35 78 q10 -6 20 0 t20 0" stroke="var(--cyan)" stroke-width="1.3" fill="none" opacity="0.6"/>
+          <circle cx="30" cy="70" r="1.6" fill="var(--cyan)"/>
+          <circle cx="26" cy="60" r="1.6" fill="var(--cyan)"/>
+          <circle cx="60" cy="92" r="1.6" fill="var(--cyan)"/>
+        </svg>
+        <span class="cell-label">CELL LIAR</span>
+      </div>
+
+      <div class="card">
+        <div class="rules-head">🕹️ 게임 방법</div>
+        <div class="rule-row">
+          <div class="rule-num">1</div>
+          <div><p style="margin:0">모든 플레이어가 순서대로 카드를 확인합니다. 한 명만 <strong style="color:var(--fg)">라이어</strong>로 지정됩니다.</p></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-num">2</div>
+          <div><p style="margin:0">타이머 동안 돌아가며 제시어에 대해 설명합니다. <strong style="color:var(--fg)">라이어는 들키지 않게</strong> 살아남아야 해요!</p></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-num">3</div>
+          <div><p style="margin:0">토론 후 <strong style="color:var(--fg)">가장 수상한 사람</strong>을 손가락으로 지목합니다.</p></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-num">4</div>
+          <div><p style="margin:0">라이어가 지목되면 <strong style="color:var(--fg)">제시어 맞히기</strong> 기회! 과학자들의 제시어를 정확히 맞히면 역전승 🎉</p></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-num icon">🏆</div>
+          <div><p style="margin:0"><strong style="color:var(--fg)">점수</strong>: 라이어가 안 잡히거나 제시어를 맞히면 라이어 +2점 / 라이어가 잡히고 제시어도 못 맞히면 과학자 전원 +1점</p></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-num icon">💡</div>
+          <div><p style="margin:0"><strong style="color:var(--fg)">바보 라이어 모드</strong>: 라이어가 비슷하지만 다른 제시어를 받아 훨씬 헷갈립니다!</p></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="go-setup">게임 시작하기 🚀</button>
+      <button class="btn btn-ghost" style="margin-top:10px" id="open-kw-intro">📋 전체 키워드 목록 보기</button>
+      <div class="footer-credit">제작: 박완수 · <a class="insta" href="https://www.instagram.com/wansoo._t" target="_blank" rel="noopener noreferrer">인스타그램 @wansoo._t</a></div>
+    </div>`;
+  },
+
+  setup(){
+    return `
+    <div>
+      <div class="eyebrow">설정</div>
+      <h2>인원 설정</h2>
+      <div class="field">
+        <div class="opt-grid">
+          ${[3,4,5,6,7,8,9,10].map(n=>`<div class="opt-btn ${state.playerCount===n?'active':''}" data-players="${n}">${n}</div>`).join('')}
+        </div>
+      </div>
+
+      <h2>게임 모드</h2>
+      <div class="field">
+        <div class="mode-grid">
+          <div class="mode-card ${!state.dumbMode?'active':''}" data-mode="normal">
+            <strong>🎭 일반 라이어</strong>
+            <span>제시어를 전혀 모른다</span>
+          </div>
+          <div class="mode-card ${state.dumbMode?'active':''}" data-mode="dumb">
+            <strong>😵 바보 라이어</strong>
+            <span>비슷한 제시어를 받는다</span>
+          </div>
+        </div>
+      </div>
+
+      <h2>토론 시간</h2>
+      <div class="field">
+        <div class="opt-grid">
+          ${[60,120,180,300].map(t=>`<div class="opt-btn ${state.timerSec===t?'active':''}" data-timer="${t}">${t/60}분</div>`).join('')}
+        </div>
+      </div>
+
+      <h2>출제 범위</h2>
+      <div class="field">
+        <div class="cat-grid">
+          <div class="cat-card active" style="grid-column:span 2;cursor:default">
+            <strong>🧬 전체</strong><span>모든 소기관에서 출제 (${poolByCategory('all').length}개)</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="go-names">다음: 이름 입력 →</button>
+      <button class="btn btn-ghost" style="margin-top:10px" id="back-intro">이전으로</button>
+    </div>`;
+  },
+
+  names(){
+    return `
+    <div>
+      <div class="topbar">
+        <button class="link-btn" id="back-setup">← 설정으로</button>
+        <button class="link-btn" id="open-kw-names">📋 키워드</button>
+      </div>
+      <h2>이름 입력</h2>
+      <p>모둠원 이름을 입력해 주세요 (선택 사항).</p>
+      <div class="card">
+        ${Array.from({length:state.playerCount}).map((_,i)=>`
+          <div class="name-row">
+            <div class="name-num">${i+1}</div>
+            <input type="text" placeholder="${i+1}번 플레이어 이름" data-nameinput="${i}" value="${state.playerNames[i]||''}">
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn btn-primary" id="go-round">확인 후 게임 시작 ▶</button>
+      <button class="btn btn-ghost" style="margin-top:10px" id="go-round-noname">이름 없이 시작 (번호만 사용)</button>
+    </div>`;
+  },
+
+  'reveal-shield'(){
+    const i = state.revealIndex;
+    const total = state.playerCount;
+    if(i >= total){
+      state.screen = 'discuss';
+      return SCREENS.discuss();
+    }
+    return `
+    <div>
+      <div class="topbar">
+        <span class="round-tag">ROUND ${state.round}</span>
+        <span class="round-tag">${i+1} / ${total}</span>
+      </div>
+      <div class="reveal-shield">
+        <div class="badge" style="background:rgba(72,229,210,0.14);color:var(--cyan)">${playerLabel(i)}</div>
+        <h2 style="margin-bottom:8px">준비가 되면 아래 버튼을</h2>
+        <p style="margin-bottom:22px">주변 사람이 화면을 보지 못하게 가린 뒤, 본인만 눌러서 확인하세요.</p>
+        <button class="btn btn-violet" id="peek-btn">터치해서 확인</button>
+      </div>
+    </div>`;
+  },
+
+  'reveal-card'(){
+    const i = state.revealIndex;
+    const isLiar = i === state.liarIndex;
+    const dumb = state.dumbMode && state.currentLiarConcept;
+    let title, hint, badgeHtml, dishName;
+
+    if(isLiar && !dumb){
+      title = '당신은 라이어입니다';
+      hint = '제시어를 모릅니다. 다른 사람의 힌트를 듣고 눈치껏 그럴듯하게 넘기세요.';
+      badgeHtml = `<div class="badge liar">LIAR</div>`;
+      dishName = '? ? ?';
+    } else if(isLiar && dumb){
+      title = '당신은 라이어입니다';
+      hint = `사실 당신의 제시어는 <b style="color:var(--fg)">"${state.currentLiarConcept.name}"</b>입니다. ${state.currentLiarConcept.hint} (다른 사람들과 제시어가 다르다는 건 비밀!)`;
+      badgeHtml = `<div class="badge liar">LIAR · 다른 제시어 보유</div>`;
+      dishName = state.currentLiarConcept.name;
+    } else {
+      title = '과학자입니다';
+      hint = state.currentConcept.hint;
+      badgeHtml = `<div class="badge">SCIENTIST</div>`;
+      dishName = state.currentConcept.name;
+    }
+
+    return `
+    <div>
+      <div class="topbar">
+        <span class="round-tag">ROUND ${state.round}</span>
+        <span class="round-tag">${playerLabel(i)}</span>
+      </div>
+      <div class="reveal-shield">
+        ${badgeHtml}
+        <div class="card" style="text-align:left;${isLiar?'border-color:rgba(255,95,162,0.4)':''}">
+          <strong style="font-size:20px;display:block;margin-bottom:6px;${isLiar?'color:var(--magenta)':''}">${dishName}</strong>
+          <p style="margin:0">${hint}</p>
+        </div>
+        <h2>${title}</h2>
+        <button class="btn btn-primary" id="next-player">확인 완료 ✓</button>
+      </div>
+    </div>`;
+  },
+
+  discuss(){
+    const pct = Math.max(0, Math.min(100, (state.timeLeft/state.timerSec)*100));
+    const mm = String(Math.floor(state.timeLeft/60)).padStart(2,'0');
+    const ss = String(state.timeLeft%60).padStart(2,'0');
+    return `
+    <div>
+      <div class="topbar">
+        <span class="round-tag">ROUND ${state.round}</span>
+        <span class="round-tag">토론 시간</span>
+      </div>
+      <h2 class="center-text">순서대로 힌트를 말하고<br>자유롭게 토론하세요</h2>
+      <div class="timer-big mono">${mm}:${ss}</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="timer-toggle">${state.timerRunning?'일시정지':'타이머 시작'}</button>
+        <button class="btn btn-ghost" id="timer-reset">다시 시작</button>
+      </div>
+      <button class="btn btn-magenta" style="margin-top:14px" id="go-vote">시간 종료, 지목하러 가기</button>
+    </div>`;
+  },
+
+  vote(){
+    const grid = state.players.map(p=>{
+      const sel = state.suspectIndex === p.id-1;
+      return `<button class="player-btn ${sel?'selected':''}" data-suspect="${p.id-1}"><span>${playerLabel(p.id-1)}</span><small>${p.id}번</small></button>`;
+    }).join('');
+    return `
+    <div>
+      <div class="topbar">
+        <span class="round-tag">ROUND ${state.round}</span>
+        <span class="round-tag">지목</span>
+      </div>
+      <h2 class="center-text">하나, 둘, 셋 하면<br>가장 수상한 사람을 가리키세요!</h2>
+      <p class="center-text">투표로 정한 결과를 아래에서 눌러주세요.</p>
+      <div class="player-grid">${grid}</div>
+      <button class="btn btn-magenta" id="confirm-vote" ${state.suspectIndex===null?'disabled':''}>지목 결과 입력하기</button>
+    </div>`;
+  },
+
+  result(){
+    const correct = state.suspectIndex === state.liarIndex;
+    const dumb = state.dumbMode && state.currentLiarConcept;
+    return `
+    <div>
+      <div class="topbar">
+        <span class="round-tag">ROUND ${state.round}</span>
+        <span class="round-tag">결과 공개</span>
+      </div>
+      <div class="result-name">${playerLabel(state.liarIndex)}은(는)...<br>${dumb?'바보 ':''}라이어였습니다!</div>
+      ${dumb ? `<div class="result-sub">바보 라이어 제시어: <b style="color:var(--fg)">${state.currentLiarConcept.name}</b> · 과학자 제시어: <b style="color:var(--fg)">${state.currentConcept.name}</b></div>`
+             : `<div class="result-sub">진짜 제시어는 <b style="color:var(--fg)">"${state.currentConcept.name}"</b> 이었습니다.</div>`}
+      <div class="card">
+        <strong style="font-size:14.5px">최후 변론 체크</strong>
+        <p style="margin:8px 0 12px">라이어가 시민들의 힌트만 듣고 진짜 제시어를 정확히 맞히면 라이어의 역전승입니다.</p>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="liar-fail">라이어, 못 맞힘</button>
+          <button class="btn btn-violet" id="liar-win">라이어, 정답 맞힘</button>
+        </div>
+      </div>
+    </div>`;
+  },
+
+  scoreboard(){
+    const sorted = [...state.players].sort((a,b)=>b.score-a.score);
+    const medals = ['🥇','🥈','🥉'];
+    return `
+    <div>
+      <div class="topbar">
+        <span class="round-tag">ROUND ${state.round} 종료</span>
+        <button class="link-btn" id="reset-game">처음으로</button>
+      </div>
+      <h2>현재 점수</h2>
+      <div class="card">
+        ${sorted.map((p,idx)=>`
+          <div class="score-row">
+            <span>${idx<3?`<span class="medal">${medals[idx]}</span>`:''}${playerLabel(p.id-1)}${p.id-1===state.liarIndex?' (라이어)':''}</span>
+            <span class="pts">${p.score} ${p.lastGain>0?`<span class="gain">+${p.lastGain}</span>`:''}</span>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn btn-primary" id="next-round">다음 라운드 ▶</button>
+      <button class="btn btn-ghost" style="margin-top:10px" id="end-game">게임 완전 종료</button>
+    </div>`;
+  },
+};
+
+/* ---------------- 이벤트 바인딩 ---------------- */
+function bindEvents(){
+  const $ = sel => document.getElementById(sel);
+
+  const kwOpen = document.querySelectorAll('#open-kw-intro, #open-kw-names');
+  kwOpen.forEach(el=>{ if(el) el.onclick = ()=>{ state.showKeywords=true; state.kwTab='all'; render(); }; });
+  const kwClose = $('kw-close');
+  if(kwClose) kwClose.onclick = ()=>{ state.showKeywords=false; render(); };
+  document.querySelectorAll('[data-kwtab]').forEach(el=>{
+    el.onclick = ()=>{ state.kwTab = el.dataset.kwtab; render(); };
+  });
+
+  if(state.screen==='intro'){
+    $('go-setup').onclick = ()=>{ state.screen='setup'; render(); };
+  }
+
+  if(state.screen==='setup'){
+    document.querySelectorAll('[data-players]').forEach(el=>{
+      el.onclick = ()=>{ state.playerCount = parseInt(el.dataset.players,10); render(); };
+    });
+    document.querySelectorAll('[data-mode]').forEach(el=>{
+      el.onclick = ()=>{ state.dumbMode = el.dataset.mode==='dumb'; render(); };
+    });
+    document.querySelectorAll('[data-timer]').forEach(el=>{
+      el.onclick = ()=>{ state.timerSec = parseInt(el.dataset.timer,10); render(); };
+    });
+    document.querySelectorAll('[data-cat]').forEach(el=>{
+      el.onclick = ()=>{ state.category = el.dataset.cat; render(); };
+    });
+    $('back-intro').onclick = ()=>{ state.screen='intro'; render(); };
+    $('go-names').onclick = ()=>{
+      state.playerNames = Array.from({length:state.playerCount}, (_,i)=>state.playerNames[i]||'');
+      state.screen='names'; render();
+    };
+  }
+
+  if(state.screen==='names'){
+    document.querySelectorAll('[data-nameinput]').forEach(el=>{
+      el.oninput = e=>{ state.playerNames[parseInt(el.dataset.nameinput,10)] = e.target.value; };
+    });
+    $('back-setup').onclick = ()=>{ state.screen='setup'; render(); };
+    const startGame = ()=>{
+      initPlayers(state.playerCount);
+      state.round = 1;
+      state.usedConceptIds = [];
+      startRoundSetup();
+    };
+    $('go-round').onclick = startGame;
+    $('go-round-noname').onclick = ()=>{ state.playerNames = []; startGame(); };
+  }
+
+  if(state.screen==='reveal-shield'){
+    const btn = $('peek-btn');
+    if(btn) btn.onclick = ()=>{ state.screen='reveal-card'; render(); };
+  }
+
+  if(state.screen==='reveal-card'){
+    $('next-player').onclick = ()=>{
+      state.revealIndex += 1;
+      state.screen='reveal-shield';
+      render();
+    };
+  }
+
+  if(state.screen==='discuss'){
+    $('timer-toggle').onclick = ()=>{
+      state.timerRunning = !state.timerRunning;
+      if(state.timerRunning){
+        state.timerHandle = setInterval(()=>{
+          if(state.timeLeft<=0){
+            clearInterval(state.timerHandle);
+            state.timerRunning=false;
+            render();
+            return;
+          }
+          state.timeLeft -= 1;
+          updateTimerDisplay();
+        },1000);
+      } else {
+        clearInterval(state.timerHandle);
+      }
+      render();
+    };
+    $('timer-reset').onclick = ()=>{
+      clearInterval(state.timerHandle);
+      state.timerRunning=false;
+      state.timeLeft = state.timerSec;
+      render();
+    };
+    $('go-vote').onclick = ()=>{
+      clearInterval(state.timerHandle);
+      state.timerRunning=false;
+      state.screen='vote';
+      render();
+    };
+  }
+
+  if(state.screen==='vote'){
+    document.querySelectorAll('[data-suspect]').forEach(el=>{
+      el.onclick = ()=>{ state.suspectIndex = parseInt(el.dataset.suspect,10); render(); };
+    });
+    const cf = $('confirm-vote');
+    if(cf) cf.onclick = ()=>{ state.screen='result'; render(); };
+  }
+
+  if(state.screen==='result'){
+    $('liar-fail').onclick = ()=>{ applyScores(false); state.screen='scoreboard'; render(); };
+    $('liar-win').onclick = ()=>{ applyScores(true); state.screen='scoreboard'; render(); };
+  }
+
+  if(state.screen==='scoreboard'){
+    $('next-round').onclick = ()=>{
+      state.round += 1;
+      startRoundSetup();
+    };
+    $('end-game').onclick = resetGame;
+    $('reset-game').onclick = resetGame;
+  }
+}
+
+function resetGame(){
+  clearInterval(state.timerHandle);
+  state = {
+    screen:'intro', playerCount:5, timerSec:180, dumbMode:false, category:'all',
+    playerNames:[], round:1, players:[], revealIndex:0, liarIndex:null,
+    currentConcept:null, currentLiarConcept:null, usedConceptIds:[], timeLeft:180,
+    timerRunning:false, timerHandle:null, suspectIndex:null, showKeywords:false, kwTab:'all',
+  };
+  render();
+}
+
+function updateTimerDisplay(){
+  const mm = String(Math.floor(state.timeLeft/60)).padStart(2,'0');
+  const ss = String(state.timeLeft%60).padStart(2,'0');
+  const el = document.querySelector('.timer-big');
+  const fill = document.querySelector('.progress-fill');
+  if(el) el.textContent = `${mm}:${ss}`;
+  if(fill) fill.style.width = `${Math.max(0,Math.min(100,(state.timeLeft/state.timerSec)*100))}%`;
+  if(state.timeLeft<=0){
+    const btn = document.getElementById('timer-toggle');
+    if(btn) btn.textContent = '타이머 시작';
+  }
+}
+
+function applyScores(liarWon){
+  const correctlySpotted = state.suspectIndex === state.liarIndex;
+  const liarSucceeded = !correctlySpotted || liarWon;
+  state.players.forEach((p,idx)=>{
+    if(idx === state.liarIndex){
+      if(liarSucceeded){ p.score += 2; p.lastGain = 2; }
+    } else {
+      if(!liarSucceeded){ p.score += 1; p.lastGain = 1; }
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
